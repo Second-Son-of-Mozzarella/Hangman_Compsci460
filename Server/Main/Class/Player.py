@@ -79,6 +79,11 @@ class Player:
         with self.lock:
             self.ready = isReady
             return self.ready
+
+    def set_default_life_safe(self, life):
+        with self.lock:
+            self.defaultLife = life
+            return self.defaultLife
         
     def set_life_safe(self, life):
         with self.lock:

@@ -121,7 +121,10 @@ def finishGame():
     winner = getUserByUsername()
     winner_id = winner.user_id if winner else None
 
-    finished_game = finish_game(game.game_id, winner_id)
+    finished_game = finish_game(
+        game.game_id,
+        winner_ids=[winner_id] if winner_id is not None else [],
+    )
     print(f"Game {finished_game.lobby_code} marked as completed.")
     if winner_id:
         print(f"Winner: {winner.username}")
@@ -191,24 +194,24 @@ def updateGameStatus():
     if not game:
         print("Cannot update status for a non-existent game.")
         return None
-    new_status = input("Enter new status (Lobby, InProgress, Completed, Cancelled): ")
-    if new_status not in ["Lobby", "InProgress", "Completed", "Cancelled"]:
-        print("Invalid status. Please enter one of the following: Lobby, InProgress, Completed, Cancelled.")
+    new_status = input("Enter new status (Lobby, InProgress, Completed, Cancelled, incomplete): ")
+    if new_status not in ["Lobby", "InProgress", "Completed", "Cancelled", "incomplete"]:
+        print("Invalid status. Please enter one of the following: Lobby, InProgress, Completed, Cancelled, incomplete.")
         return None
     update_game_status(game.game_id, new_status)
     print(f"Game {game.lobby_code} status updated to {new_status}.")
 
 
 
-def findOpenGames():
-    with SessionLocal() as session:
-        open_games = session.query(Game).filter(Game.status == "Lobby").all()
-        if not open_games:
-            print("No open games found.")
-            return []
-        print("Open games:")
-        for game in open_games:
-            print(f"Game ID: {game.game_id}, Lobby Code: {game.lobby_code}, Host ID: {game.host_id}")
-        return open_games
+# def findOpenGames():
+#     with SessionLocal() as session:
+#         open_games = session.query(Game).filter(Game.status == "Lobby").all()
+#         if not open_games:
+#             print("No open games found.")
+#             return []
+#         print("Open games:")
+#         for game in open_games:
+#             print(f"Game ID: {game.game_id}, Lobby Code: {game.lobby_code}, Host ID: {game.host_id}")
+#         return open_games
 
 

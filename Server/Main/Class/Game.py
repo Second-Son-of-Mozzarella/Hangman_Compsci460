@@ -1,12 +1,13 @@
 import threading
+import Server.Util.Util as _Util
 
 from Server.Const.Server import *
-
 from Server.Main.Class.Local import ActivePlayers
-
 from Server.Main.Class.Player import Player
 
 from random import shuffle
+
+from Server.DatabaseServerice import Services 
 
 MIN_WORD_LEN = 3
 MAX_WORD_LEN = 12
@@ -76,11 +77,48 @@ class GameSettings:
 
 class Game:
     @staticmethod
-    def game_factory(client, gameCode, mode, settings=None):
-        settings = GameSettings.game_settings_factory(mode) if settings is None else settings
-        return Game(gameCode, mode, settings, Player.player_factory(client), GAME_STATE_PRE)
+    def game_factory(client, gameCode, mode, settings=None, players=None):
+        settings = (
+            GameSettings.game_settings_factory(mode)
+            if settings is None
+            else settings
+        )
+        players = list(players) if players else []
+        host = next(
+            (
+                player
+                for player in players
+                if player.get_name_safe() == client.get_username()
+            ),
+            None,
+        )
+        if host is None:
+            host = Player.player_factory(client)
+
+        game = Game(
+            gameCode,
+            mode,
+            settings,
+            host,
+            GAME_STATE_PRE,
+            players,
+        )
+        return game
+
+    @staticmethod
+    def new_copy(o_game):
+        n_game = Game.game_factory(
+            client=o_game.get_host_safe().get_client_safe(),
+            gameCode=o_game.get_code_safe(),
+            mode=o_game.get_game_mode_safe(),
+            settings=o_game.get_settings_safe(),
+            players=o_game.get_players_safe()
+        )
+        n_game.startTime = o_game.startTime
+        n_game._database_enabled = o_game._database_enabled
+        return n_game
         
-    def __init__(self, gameCode, gameMode, settings, host, gameState):
+    def __init__(self, gameCode, gameMode, settings, host, gameState, players=None):
         self.lock = threading.Lock()
 
         self.activePlayers = ActivePlayers._ActivePlayerList()
@@ -91,12 +129,21 @@ class Game:
         self.gameState  = gameState
 
         self.host     = host
-        self.players  = [self.host]
+        self.players = list(players) if players else []
+        if host is not None and host not in self.players:
+            self.players.append(host)
         
         self.secretWord = ""
 
         self.disbanded  = False
         self.gameOver   = False
+
+        self.winners = []
+        self._database_enabled = False
+
+        self.created   = _Util.timestamp()
+        self.startTime = None
+        self.endTime   = None
 
     #-------------------------------------------
     # > GETTERS

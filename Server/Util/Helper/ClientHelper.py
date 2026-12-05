@@ -48,7 +48,11 @@ def send(client, code, body=None, msg=None):
     if body == None:
         body = {}
     body["Message"] = msg
-    client.send_response(format(code, body))
+    try:
+        client.send_response(format(code, body))
+    except OSError as error:
+        log(f"client send failed; disconnecting client: {error}", LOG_WARN)
+        client.disconnect()
     return client
 
 def send_err(client, code=RES_ERR_GENERIC, msg=None, body=None):

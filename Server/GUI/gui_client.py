@@ -19,6 +19,7 @@ from Server.Const.Shared import (
     CLIENT_STATE_MAIN_MENU,
     GLOBAL_CLIENT_INFO,
     GAME_MODE_MSG,
+    GAME_MODE_SOLO,
     MAIN_MENU_JOIN_GAME,
     MAIN_MENU_VIEW_GAMES,
     USER_LOGIN_TMP,
@@ -135,6 +136,8 @@ def get_field_choices(field):
             (GAME_MODE_MSG[int(option)], option)
             for option in options
         ]
+    if field["name"] == "Visibility":
+        return [("Public", "1"), ("Private", "0")]
     return [(option, option) for option in options]
 
 
@@ -174,6 +177,9 @@ def build_request_body(command_metadata, values):
                     f"{field['name']} must be an integer."
                 ) from error
         body[field["name"]] = value
+    if body.get("Mode") == GAME_MODE_SOLO:
+        body["Visibility"] = 0
+        body["MaxPlayers"] = 1
     return body
 
 

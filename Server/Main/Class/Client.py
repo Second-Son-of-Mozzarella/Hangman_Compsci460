@@ -80,9 +80,9 @@ class Client:
 
     def wait_for_request(self, timeout=None):
         log(f"CLIENT - REQUEST WAIT")
-        self.socket.settimeout(timeout)
 
         try:
+            self.socket.settimeout(timeout)
             request = self.socket.recv(1024)
             if not request:
                 return None

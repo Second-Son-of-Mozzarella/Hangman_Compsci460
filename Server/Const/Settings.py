@@ -1,3 +1,10 @@
+import os
+
+SERVER_ENABLE_DATABASE = os.environ.get(
+    "SERVER_ENABLE_DATABASE",
+    "true",
+).strip().lower() not in {"0", "false", "no", "off"}
+
 # Host Info
 HOST = 'localhost'
 PORT = 5000

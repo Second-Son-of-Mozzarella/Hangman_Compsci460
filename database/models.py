@@ -57,6 +57,49 @@ class User(Base):
     )
 
 
+# LOBBY TABLE
+
+class Lobby(Base):
+
+    __tablename__ = "Lobby"
+
+    lobby_id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True
+    )
+
+    lobby_code: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=False
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default="Active",
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        server_default=func.current_timestamp(),
+        nullable=False
+    )
+
+    ended_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True
+    )
+
+    games: Mapped[list["Game"]] = relationship(
+        back_populates="lobby",
+        cascade="all, delete-orphan"
+    )
+
+    __table_args__ = {"sqlite_autoincrement": True}
+
+
 # GAME TABLE
 
 class Game(Base):
@@ -69,19 +112,19 @@ class Game(Base):
         autoincrement=True
     )
 
+    lobby_id: Mapped[int] = mapped_column(
+        ForeignKey("Lobby.lobby_id"),
+        nullable=False
+    )
+
     host_id: Mapped[int] = mapped_column(
         ForeignKey("User.user_id"),
         nullable=False
     )
 
-    winner_id: Mapped[int | None] = mapped_column(
-        ForeignKey("User.user_id"),
-        nullable=True
-    )
-
     lobby_code: Mapped[str] = mapped_column(
         String(255),
-        unique=True,
+        index=True,
         nullable=False
     )
 
@@ -148,11 +191,11 @@ class Game(Base):
         foreign_keys=[host_id]
     )
 
-    winner: Mapped["User | None"] = relationship(
-        foreign_keys=[winner_id]
+    # Game relationships
+    lobby: Mapped["Lobby"] = relationship(
+        back_populates="games"
     )
 
-    # Game relationships
     players: Mapped[list["GamePlayer"]] = relationship(
         back_populates="game",
         cascade="all, delete-orphan"
@@ -164,12 +207,12 @@ class Game(Base):
     )
 
     __table_args__ = (
-        CheckConstraint("max_players >= 2"),
+        CheckConstraint("max_players >= 1"),
         CheckConstraint("starting_lives > 0"),
         CheckConstraint("min_word_length > 0"),
         CheckConstraint("max_word_length >= min_word_length"),
         CheckConstraint(
-            "status IN ('Lobby', 'InProgress', 'Completed', 'Cancelled')"
+            "status IN ('Lobby', 'InProgress', 'Completed', 'Cancelled', 'incomplete')"
         ),
     )
 
@@ -301,8 +344,9 @@ class GameGuess(Base):
     __table_args__ = (
         UniqueConstraint(
             "game_id",
+            "participation_id",
             "letter",
-            name="UQ_GameGuesses_Letter"
+            name="UQ_GameGuesses_Player_Letter"
         ),
         UniqueConstraint(
             "game_id",
@@ -311,3 +355,5 @@ class GameGuess(Base):
         ),
         CheckConstraint("guess_order > 0"),
     )
+
+

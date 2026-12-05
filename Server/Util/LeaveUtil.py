@@ -8,8 +8,10 @@ from Server.Shared import Games
 
 from Server.Const.Const import *
 from Server.Log.Logger  import log
+from Server.DatabaseServerice import Services
 
 def _broadcast_game_over(game):
+    Services.Game.interrupt(game)
     import Server.Main.Handle.Game as GameHandler
     body = GameHandler.response_body_game_over_client()
     body["GameOver"] = True
@@ -18,6 +20,7 @@ def _broadcast_game_over(game):
 def _return_lobby(game):
     """return all players in game to lobby"""
     players = GameHelper.players(game)
+    Services.Game.interrupt(game)
     GameHelper.reset(game)
     for player in players:
         p_client = PlayerHelper.client(player)
@@ -27,6 +30,7 @@ def _lobby_empty(game):
     """check if lobby is empty, if it is remove it from games"""
     if len(GameHelper.players(game)) == 0:
         log(f"lobby ({GameHelper.code(game)}) is empty, removing from games")
+        Services.Lobby.end(game)
         GameHelper.is_disbanded(game, True)
         Games.remove_game_safe(game)
         return True
@@ -79,10 +83,12 @@ def _disconnect_all(game, r_client):
 
 def _client_leave(client, game, doBroadcast=True, sendResponse=True):
     """remove client from game"""
-    p_name = PlayerHelper.name(GameHelper.player_from_client(game, client))
+    player = GameHelper.player_from_client(game, client)
+    p_name = PlayerHelper.name(player)
     c_id = ClientHelper.id(client)
 
-    GameHelper.remove_player(game, GameHelper.player_from_client(game, client))
+    Services.Players.leave(game, player)
+    GameHelper.remove_player(game, player)
     ClientHelper.update_state(client, CLIENT_STATE_MAIN_MENU)
 
     if sendResponse:

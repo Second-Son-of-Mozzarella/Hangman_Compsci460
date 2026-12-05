@@ -281,21 +281,22 @@ def test():
 
         finished_game = finish_game(
             game.game_id,
-            guesser.user_id
+            winner_ids=[guesser.user_id],
         )
 
         assert finished_game is not None
         assert finished_game.status == "Completed"
-        assert finished_game.winner_id == guesser.user_id
 
         print("PASS: Finish game.")
 
         retrieved_game = get_game(game.game_id)
 
         assert retrieved_game.status == "Completed"
-        assert retrieved_game.winner_id == guesser.user_id
+        players = get_game_players(game.game_id)
+        assert next(player for player in players if player.user_id == guesser.user_id).result == "Won"
+        assert next(player for player in players if player.user_id == host.user_id).result == "Lost"
 
-        print("PASS: Verify completed game and winner.")
+        print("PASS: Verify completed game and player results.")
 
         print("\n[7] TESTING USER DELETION")
 

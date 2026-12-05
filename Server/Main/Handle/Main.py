@@ -3,7 +3,8 @@ import Server.Shared.Games as Games
 import Server.Util.Helper.GameHelper    as GameHelper
 import Server.Util.Helper.ClientHelper  as ClientHelper
 
-from Server.Main.Class.Game import Game
+from Server.Main.Class.Game import Game, GameSettings, MAX_PLAYER
+from Server.DatabaseServerice import Services
 
 from Server.Const.Server import *
 
@@ -37,6 +38,9 @@ def _join_game(client, game):
         ClientHelper.send_err(client, code=RES_ERR_GAME_FULL)
         return False
 
+    player = GameHelper.player_from_client(game, client)
+    Services.Players.save(game, player)
+
     # get players currently in the game
     log(f"getting player names")
     players = GameHelper.player_name_list(game)
@@ -50,7 +54,6 @@ def _join_game(client, game):
     ClientHelper.send(client, RESP_OK_MAIN_MENU, r_body)
 
     # broadcast client join to other players in lobby
-    player = GameHelper.player_from_client(game, client)
     r_body["Message"] = f"{player.get_name_safe()} joined the game"
     GameHelper.player_broadcast(
         game,
@@ -121,9 +124,53 @@ def _action_view_games(client):
     ClientHelper.send(client, RESP_OK_MAIN_MENU, {"Games":body})
     return client
 
-def _action_create_game(client, mode):
+def _game_settings_from_request(mode, body):
+    defaults = GameSettings.game_settings_factory(mode)
+    player_count = defaults.get_player_count()
+    word_length = defaults.get_word_length()
+
+    visibility = body.get("Visibility", GAME_VISIBILITY_PUBLIC)
+    max_players = body.get("MaxPlayers", player_count["Max"])
+    starting_lives = body.get("StartingLives", defaults.get_guesser_life())
+    min_word_length = body.get("MinWordLength", word_length["Min"])
+    max_word_length = body.get("MaxWordLength", word_length["Max"])
+
+    if visibility not in (GAME_VISIBILITY_PRIVATE, GAME_VISIBILITY_PUBLIC):
+        raise ValueError("Visibility must be public or private.")
+    if not 1 <= starting_lives <= 100:
+        raise ValueError("Starting lives must be between 1 and 100.")
+    if min_word_length < 1 or max_word_length < min_word_length:
+        raise ValueError("Word length settings are invalid.")
+    if max_word_length > 100:
+        raise ValueError("Maximum word length cannot exceed 100.")
+
+    if mode == GAME_MODE_SOLO:
+        visibility = GAME_VISIBILITY_PRIVATE
+        max_players = 1
+    elif not player_count["Min"] <= max_players <= MAX_PLAYER:
+        raise ValueError(
+            f"Max players must be between {player_count['Min']} and {MAX_PLAYER}."
+        )
+
+    return GameSettings.game_settings_factory(
+        mode,
+        isVisible=visibility == GAME_VISIBILITY_PUBLIC,
+        guesserLife=starting_lives,
+        minWordLen=min_word_length,
+        maxWordLen=max_word_length,
+        maxPlayer=max_players,
+    )
+
+
+def _action_create_game(client, mode, body=None):
     """Attempt to generate unique game code and create new game"""
     log(f"processing new game request", LOG_DEBUG)
+
+    try:
+        settings = _game_settings_from_request(mode, body or {})
+    except ValueError as error:
+        ClientHelper.send_err(client, RES_ERR_BODY_IMPROPER_DATA, str(error))
+        return client
 
     # attempt to generate unique game code
     try:
@@ -135,7 +182,8 @@ def _action_create_game(client, mode):
         return client
 
     # create a new game obj
-    game = Game.game_factory(client, code, mode)
+    game = Game.game_factory(client, code, mode, settings=settings)
+    Services.Game.save(game)
 
     # add game to all games, then update client game
     Games.add_game(game)
@@ -168,7 +216,7 @@ def handle(client, r_action, r_type, r_body):
                 log(f"game mode ({mode}) is not vs({GAME_MODE_VS}), dual({GAME_MODE_DUAL}), or solo ({GAME_MODE_SOLO}) ")
                 ClientHelper.send_err(client, RES_ERR_BODY_IMPROPER_DATA, "Unsupported game mode.")
                 return client
-            client = _action_create_game(client, mode)
+            client = _action_create_game(client, mode, r_body)
         elif r_action == MAIN_MENU_JOIN_GAME:
             # client join game request
             log("MAIN MENU - JOIN GAME REQUEST RECEIVED")

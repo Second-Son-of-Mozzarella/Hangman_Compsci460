@@ -1,4 +1,5 @@
-from datetime import *
+import Server.Util.Util as _Util
+
 from Server.Const.Server import *
 from pathlib import Path
 from Server.Const.Const import *
@@ -13,20 +14,7 @@ prevLog = []
 logCounter = 0
 ignored = []
 
-def _get_timestamp():
-    try:
-        # Get current date and time
-        now = datetime.now()
-        
-        # Format as MM/DD/YYYY:HH:MM:SS
-        dateSpacer = "-"
-        timeSpacer = "_"
-        timestamp = now.strftime(f"%m{dateSpacer}%d{dateSpacer}%Y{timeSpacer}%H{timeSpacer}%M{timeSpacer}%S")
-        return timestamp
-    except Exception as e:
-        # Handle unexpected errors
-        print(f"Error generating timestamp: {e}")
-        return None
+
 
 def _write_to_log_file(msg):
     with open(RECENT_LOG_URL, 'a') as f:
@@ -37,7 +25,7 @@ def _archive_recent_log():
     print("archiving recent log...")
     
     src = Path(RECENT_LOG_URL)
-    dst = LOG_OUTPUT_DIR / FILE_OLD_LOG_FOLDER / f"{_get_timestamp()}__old.log"
+    dst = LOG_OUTPUT_DIR / FILE_OLD_LOG_FOLDER / f"{_Util.timestamp()}__old.log"
     dst.parent.mkdir(parents=True, exist_ok=True)
     print(f"archiving log file:\nsource:\t{src}\ndest:\t{dst}")
 
@@ -59,7 +47,7 @@ def __init__():
 
     print("reseting recent log...")
     # clear file and set header
-    header = f'\n{'='*75}\n\t\t\t\t\t\t{_get_timestamp()}\t\t\t\n{'='*75}\n'
+    header = f'\n{'='*75}\n\t\t\t\t\t\t{_Util.timestamp()}\t\t\t\n{'='*75}\n'
     with open(RECENT_LOG_URL, 'w') as file:
         file.write(header)
 

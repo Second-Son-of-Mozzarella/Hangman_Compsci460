@@ -9,6 +9,17 @@ games, games_lock = {}, threading.Lock()
 def copy_games_safe():
     with games_lock:
         return games.copy()
+
+def update_game(o_game, n_game):
+    with games_lock:
+        if o_game in games:
+            o_code = GameHelper.code(o_game)
+            n_code = GameHelper.code(n_game)
+            if o_code == n_code:
+                games[o_code] = n_game
+                return True
+    return False
+
     
 def add_game(game):
     with games_lock:

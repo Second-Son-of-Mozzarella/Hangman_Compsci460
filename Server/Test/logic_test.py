@@ -19,9 +19,7 @@ test = [
         "Action": MAIN_MENU_CREATE_GAME,
         "Body": {
             "Mode": GAME_MODE_VS,
-            "Settings": {
-                "MaxPlayers": 3
-            }
+            "MaxPlayers": 3
         },
         "Expected": {
             R_VALID_KEYS: [
@@ -40,9 +38,7 @@ test = [
                         "Input": 3,
                         "Type": TYPE_STR_INT
                     },
-                    "Parents": [
-                        "Settings"
-                    ],
+                    "Parents": [],
                     "Optional": True
                 }
             ], 

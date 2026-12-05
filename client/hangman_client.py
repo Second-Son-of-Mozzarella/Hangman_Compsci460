@@ -206,10 +206,12 @@ class HangmanClient:
         mode = ask_choice("Game mode", "vs", ["vs", "dual", "solo"])
 
         if mode == "solo":
-            visibility = "private"
+            visibility = 0
             players = 1
         else:
-            visibility = ask_choice("Public or private", "public", ["public", "private"])
+            visibility = 1 if ask_choice(
+                "Public or private", "public", ["public", "private"]
+            ) == "public" else 0
             players = ask_number("Max players", 2, 2)
 
         lives = ask_number("Starting lives", 6, 1)
@@ -219,7 +221,7 @@ class HangmanClient:
         response = self.send("MainMenu", "NewGame", {
             "Mode": mode,
             "Visibility": visibility,
-            "PlayerCount": players,
+            "MaxPlayers": players,
             "StartingLives": lives,
             "MinWordLength": min_length,
             "MaxWordLength": max_length,

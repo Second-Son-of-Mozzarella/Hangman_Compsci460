@@ -16,7 +16,7 @@ state_code,action_code,action_name,required_body,optional_body
 0,6,"profile login","{"Username":STR(ANY), "Password":STR(ANY)}","{}"
 
 ### MAIN MENU
-1,7,"create game","{"Mode":INT(23,24,25)|DEFAULT=23}","{}"
+1,7,"create game","{"Mode":INT(23,24,25)|DEFAULT=23, "Visibility":INT(0,1)|DEFAULT=1, "MaxPlayers":INT|DEFAULT=2, "StartingLives":INT|DEFAULT=6, "MinWordLength":INT|DEFAULT=3, "MaxWordLength":INT|DEFAULT=15}","{}"
 1,8,"join game","{"Code":STR(any)}","{}"
 1,9,"view games","{}","{}"
 1,10,"random game","{}","{}"

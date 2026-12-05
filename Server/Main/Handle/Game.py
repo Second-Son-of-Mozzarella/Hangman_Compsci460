@@ -2,6 +2,8 @@ import Server.Util.Helper.GameHelper    as GameHelper
 import Server.Util.Helper.ClientHelper  as ClientHelper
 import Server.Util.Helper.PlayerHelper  as PlayerHelper
 
+from Server.DatabaseServerice import Services as  db
+
 from Server.Const.Server  import *
 from Server.Const.Shared  import *
 
@@ -26,6 +28,7 @@ def response_body_game_over_client(
         "GameOver": gameOver,
         "Guesses": guesses
     }
+
 def game_over(client, game, body, soloGame=False):
     """format and send game over response to all players in game"""
     msg = "game over"
@@ -42,11 +45,28 @@ def game_over(client, game, body, soloGame=False):
         g_list = PlayerHelper.guess_list(player)
         minGuess = len(g_list)
         ap_info = None
-        _send_game_over_response(player, body, ap_info, minGuess, s_word, c_id, b_code)
+        winning_players = [player] if PlayerHelper.is_winner(player) else []
     else:
         minGuess, ap_info = _format_game_over_player_info(game)
+        winner_names = {
+            player_info["Name"]
+            for player_info in ap_info
+            if player_info["Winner"]
+        }
+        winning_players = [
+            player
+            for player in GameHelper.players(game)
+            if PlayerHelper.name(player) in winner_names
+        ]
 
-        # loop through all players in game and send them their game over response
+    db.Game.finish(game, winning_players)
+    from Server.Main.Class.Game import Game as Game
+    import Server.Shared.Games as Games
+    Games.update_game(game, Game.new_copy(game))
+    if soloGame:
+        _send_game_over_response(player, body, ap_info, minGuess, s_word, c_id, b_code)
+    else:
+        # loop through all players in the game and send their game-over response
         for player in GameHelper.players(game):
             _send_game_over_response(player, body, ap_info, minGuess, s_word, c_id, b_code)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -288,6 +308,8 @@ def _valid_guess_handle(client, game, player, guess, word):
     guessInfo["Pos"] = GameHelper.get_guess_pos(guess, word)
     guessInfo["Letter"] = guess
 
+    db.Guess.save(game, player, guessInfo)
+
     # add guess to player guess history
     PlayerHelper.add_guess(player, guessInfo)
 
@@ -350,6 +372,8 @@ def _set_word(client, game, player, r_body):
         word = word.lower()
     validWord, msg = GameHelper.validate_word(game, word)
     if validWord:
+        db.Game.set_secret_word(game, word)
+
         # update game state
         GameHelper.update_game_state(game, GAME_STATE_GUESSER)
 

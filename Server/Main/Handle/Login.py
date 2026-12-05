@@ -7,6 +7,11 @@ from Server.Log.Logger import log
 from Server.Util.HandlerUtils import usernameValid, formatClientResponse
 
 import Server.Util.RequestUtil as RequestUtil
+from Server.DatabaseServerice import Services
+
+
+def _add_user(username):
+    return Services.Users.save(username)
 
 def username(client, threadId, addr):
     # get username / login
@@ -53,6 +58,7 @@ def username(client, threadId, addr):
                 client.set_curr_state(CLIENT_STATE_LOGIN)
                 return client
             elif usernameValid(name):
+                _add_user(name)
                 log(f"client {addr} succefully created username/logged in with {attempts}/{maxAttempts} attemps", threadId=threadId, addr=addr)
                 response = formatClientResponse(code, {"Username": name})
                 client.send_response(response)

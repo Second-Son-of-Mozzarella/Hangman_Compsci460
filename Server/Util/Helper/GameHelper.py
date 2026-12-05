@@ -320,6 +320,7 @@ def validate_word(game, word):
 # > GAME WRAPPER FUNCTIONS - SETTERS
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 def set_secret_word(game, word):
+    # TODO : UPDATE DB
     game.set_secret_word_safe(word)
 
 def update_game_state(game, newState):

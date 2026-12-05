@@ -1,9 +1,11 @@
 
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from database.connection import SessionLocal
-from database.models import Game, GamePlayer
+from database.models import Game, GamePlayer, Lobby
 
 
 # CREATE
@@ -15,7 +17,8 @@ def create_game(
     max_players: int = 2,
     starting_lives: int = 6,
     min_word_length: int = 3,
-    max_word_length: int = 15
+    max_word_length: int = 15,
+    lobby_id: int | None = None,
 ):
     """
     Create a game and its host participation record.
@@ -25,8 +28,24 @@ def create_game(
     """
 
     with SessionLocal.begin() as session:
+        if lobby_id is None:
+            lobby = Lobby(lobby_code=lobby_code)
+            session.add(lobby)
+            session.flush()
+            lobby.lobby_id -= 1
+            session.flush()
+            lobby_id = lobby.lobby_id
+        else:
+            lobby = session.get(Lobby, lobby_id)
+            if lobby is None:
+                raise ValueError(f"Lobby {lobby_id} does not exist.")
+            if lobby.lobby_code != lobby_code:
+                raise ValueError("Lobby code does not match the lobby ID.")
+            if lobby.status != "Active":
+                raise ValueError("Cannot create a game in an ended lobby.")
 
         game = Game(
+            lobby_id=lobby_id,
             host_id=host_id,
             lobby_code=lobby_code,
             visibility=visibility,
@@ -64,12 +83,30 @@ def get_game(game_id: int):
 
 
 def get_game_by_lobby_code(lobby_code: str):
-    """Retrieve a game using its lobby code."""
+    """Retrieve the most recently created game in a lobby."""
 
     with SessionLocal() as session:
         statement = select(Game).where(
             Game.lobby_code == lobby_code
-        )
+        ).order_by(Game.game_id.desc())
+        return session.scalar(statement)
+
+
+def get_games_by_lobby_id(lobby_id: int):
+    """Retrieve every game session recorded for a lobby."""
+
+    with SessionLocal() as session:
+        statement = select(Game).where(
+            Game.lobby_id == lobby_id
+        ).order_by(Game.game_id)
+        return list(session.scalars(statement).all())
+
+
+def get_lobby_by_code(lobby_code: str):
+    """Retrieve a lobby using its code."""
+
+    with SessionLocal() as session:
+        statement = select(Lobby).where(Lobby.lobby_code == lobby_code)
         return session.scalar(statement)
 
 
@@ -91,6 +128,36 @@ def get_open_lobbies():
         ).order_by(Game.created_at)
 
         return list(session.scalars(statement).all())
+
+
+def end_lobby(lobby_id: int):
+    """Mark a lobby ended and record when it closed."""
+
+    with SessionLocal() as session:
+        lobby = session.get(Lobby, lobby_id)
+        if lobby is None:
+            return None
+
+        if lobby.status != "Ended":
+            lobby.status = "Ended"
+            lobby.ended_at = datetime.now()
+
+            latest_game = session.scalar(
+                select(Game)
+                .where(Game.lobby_id == lobby_id)
+                .order_by(Game.game_id.desc())
+            )
+            if latest_game is not None and latest_game.status == "InProgress":
+                latest_game.status = "incomplete"
+                latest_game.finished_at = lobby.ended_at
+            elif latest_game is not None and latest_game.status == "Lobby":
+                latest_game.status = "Cancelled"
+                latest_game.finished_at = lobby.ended_at
+
+            session.commit()
+            session.refresh(lobby)
+
+        return lobby
 
 
 # UPDATE
@@ -141,9 +208,8 @@ def update_game_settings(
 
 def update_game_status(game_id: int, new_status: str):
     """Change the status of a game."""
-
     allowed_statuses = {
-        "Lobby", "InProgress", "Completed", "Cancelled"
+        "Lobby", "InProgress", "Completed", "Cancelled", "incomplete"
     }
 
     if new_status not in allowed_statuses:
@@ -156,16 +222,33 @@ def update_game_status(game_id: int, new_status: str):
             return None
 
         game.status = new_status
+        if new_status == "InProgress" and game.started_at is None:
+            game.started_at = datetime.now()
         session.commit()
         session.refresh(game)
 
         return game
 
 
-def finish_game(game_id: int, winner_id: int = None):
-    """Mark a game completed and optionally record its winner."""
+def mark_game_incomplete(game_id: int):
+    """Mark a started game incomplete when its round is interrupted."""
 
-    from datetime import datetime
+    with SessionLocal() as session:
+        game = session.get(Game, game_id)
+        if game is None:
+            return None
+
+        if game.status == "InProgress":
+            game.status = "incomplete"
+            game.finished_at = datetime.now()
+            session.commit()
+            session.refresh(game)
+
+        return game
+
+
+def update_game_secret_word(game_id: int, secret_word: str):
+    """Save the secret word for an existing game."""
 
     with SessionLocal() as session:
         game = session.get(Game, game_id)
@@ -173,8 +256,39 @@ def finish_game(game_id: int, winner_id: int = None):
         if game is None:
             return None
 
+        game.secret_word = secret_word
+        session.commit()
+        session.refresh(game)
+
+        return game
+
+
+def finish_game(game_id: int, winner_ids: list[int] | None = None):
+    """Complete a game and record each participant's result."""
+    with SessionLocal() as session:
+        game = session.get(Game, game_id)
+
+        if game is None:
+            return None
+
+        if game.status == "incomplete":
+            return game
+
+        selected_winner_ids = set(winner_ids or [])
+
+        players = session.scalars(
+            select(GamePlayer).where(GamePlayer.game_id == game_id)
+        ).all()
+        participant_ids = {player.user_id for player in players}
+        if not selected_winner_ids.issubset(participant_ids):
+            raise ValueError("Every winner must be a participant in the game.")
+
+        for player in players:
+            player.result = (
+                "Won" if player.user_id in selected_winner_ids else "Lost"
+            )
+
         game.status = "Completed"
-        game.winner_id = winner_id
         game.finished_at = datetime.now()
 
         session.commit()

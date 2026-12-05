@@ -8,6 +8,7 @@ from Server.Log.Logger import log
 import Server.Util.Helper.GameHelper    as GameHelper
 import Server.Util.Helper.ClientHelper  as ClientHelper
 import Server.Util.Helper.PlayerHelper  as PlayerHelper
+from Server.DatabaseServerice import Services
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # > HELPER FUNCTIONS
@@ -80,8 +81,14 @@ def _start_game(game, client):
     GameHelper.randomize_active_players(game)
 
     if gameValid:
+        starting_lives = GameHelper.default_guesser_life(game)
+        for player in players:
+            PlayerHelper.set_default_life(player, starting_lives)
+            PlayerHelper.set_life(player, starting_lives)
+
         GameHelper.update_player_state_all(game, CLIENT_STATE_GAME)
         _assign_player_roles(players, mode)
+        Services.Game.start(game)
         return True
 
     return False
@@ -89,6 +96,8 @@ def _start_game(game, client):
 def _broadcast_game_start(game):
     players = GameHelper.players(game)
     mode = GameHelper.mode(game)["Name"].lower()
+    settings = game.get_settings_safe()
+    word_length = settings.get_word_length()
     for player in players:
         role = PlayerHelper.role(player)
         other_player_names = [
@@ -96,7 +105,14 @@ def _broadcast_game_start(game):
             for other_player in players
             if other_player != player
         ]
-        body = {"Role": role, "Players": other_player_names, "Mode": mode}
+        body = {
+            "Role": role,
+            "Players": other_player_names,
+            "Mode": mode,
+            "Lives": settings.get_guesser_life(),
+            "MinWordLength": word_length["Min"],
+            "MaxWordLength": word_length["Max"],
+        }
         ClientHelper.send(PlayerHelper.client(player), CAST_GAME_START, body)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # > LOBBY ACTION HANDLERS

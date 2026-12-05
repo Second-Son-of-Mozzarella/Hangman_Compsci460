@@ -33,6 +33,10 @@ def set_life(player, life):
     player.set_life_safe(life)
     return player
 
+def set_default_life(player, life):
+    player.set_default_life_safe(life)
+    return player
+
 
 
 # PLAYER ACTIONS

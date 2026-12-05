@@ -5,6 +5,7 @@ import Server.Util.Helper.ClientHelper as ClientHelper
 from Server.Log.Logger  import log
 from Server.Const.Log    import *
 from Server.Shared       import Games, Clients
+from Server.DatabaseServerice import Services
 
 from time import sleep
 from copy import copy
@@ -77,6 +78,7 @@ def _check_games():
         n = (j-k)+1
         _print(f"removing game ({g_code}) from games [{n}/{k}]")
         game = removeGames.pop()
+        Services.Lobby.end(game)
         Games.remove_game_safe(game)
 
 from time import time

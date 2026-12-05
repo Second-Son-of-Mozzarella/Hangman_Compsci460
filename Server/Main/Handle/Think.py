@@ -148,7 +148,16 @@ def handle_client(client):
         # start waiting for incoming request
         while True:
             # save request, verify, and parse client request
-            request = client.wait_for_request()
+            try:
+                request = client.wait_for_request()
+            except OSError as error:
+                log(
+                    f"client socket failed; cleaning up: {error}",
+                    logSeverity=LOG_WARN,
+                )
+                _cleanup_client(client)
+                break
+
             if not request:
                 _cleanup_client(client)
                 break

@@ -30,25 +30,29 @@ REQ_EXPECTED_BODY = {
             "Children": {},
             "Optional": False
         },
-        "Settings": {
-            "Type": None,
-            "Children": {
-                "MaxPlayers": {
-                    "Type": TYPE_STR_INT,
-                    "Children":{},
-                    "Optional": True
-                },
-                "MaxWordLen": {
-                    "Type": TYPE_STR_INT,
-                    "Children":{},
-                    "Optional": True
-                },
-                "MinWordLen": {
-                    "Type": TYPE_STR_INT,
-                    "Children":{},
-                    "Optional": True
-                }
-            },
+        "Visibility": {
+            "Type": TYPE_STR_INT,
+            "Children": {},
+            "Optional": True
+        },
+        "MaxPlayers": {
+            "Type": TYPE_STR_INT,
+            "Children": {},
+            "Optional": True
+        },
+        "StartingLives": {
+            "Type": TYPE_STR_INT,
+            "Children": {},
+            "Optional": True
+        },
+        "MinWordLength": {
+            "Type": TYPE_STR_INT,
+            "Children": {},
+            "Optional": True
+        },
+        "MaxWordLength": {
+            "Type": TYPE_STR_INT,
+            "Children": {},
             "Optional": True
         }
     },
