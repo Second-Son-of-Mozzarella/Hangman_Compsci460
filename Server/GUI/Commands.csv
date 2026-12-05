@@ -1,0 +1,50 @@
+# ACTIONS
+
+## STATE
+state_code,state_name
+0,"LOGIN"
+1,"MAIN MENU"
+2,"LOBBY"
+3,"GAME"
+4,"GLOBAL"
+
+## TYPE
+state_code,action_code,action_name,required_body,optional_body
+
+### LOGIN
+0,5,"temp login","{"Username":STR(ANY)}","{}"
+0,6,"profile login","{"Username":STR(ANY), "Password":STR(ANY)}","{}"
+
+### MAIN MENU
+1,7,"create game","{"Mode":INT(23,24,25)|DEFAULT=23}","{}"
+1,8,"join game","{"Code":STR(any)}","{}"
+1,9,"view games","{}","{}"
+1,10,"random game","{}","{}"
+
+### LOBBY
+2,11,"start game","{}","{}"
+2,12,"ready up","{}","{}"
+
+### GAME
+3,13,"set word","{"Word":STR(ANY}|DEFAULT=test","{}"
+3,14,"set guess","{"Guess":CHAR(ANY}","{}"
+3,15,"game info","{}","{}"
+
+### GLOBAL
+4,16,"leave","{}","{}"
+4,17,"message lobby","{"Message":STR(ANY}","{}"
+4,18,"message user","{"Message":STR(ANY}","{}"
+4,19,"view messages","{}","{}"
+4,20,"view online players","{}","{}"
+4,21,"view client info","{}","{}"
+4,22,"quit","{}","{}"
+
+## GAME MODES
+game_code,game_name,game_desc
+23,"VS","one player chooses a word for a second player to guess"
+24,"DUAL","server chooses a word for two players to take turns guessing"
+25,"SOLO","server chooses a word for a single user to guess"
+
+
+Menu_Name,Menu_Code,Command_Name,Command_Code,Type_Str,Required,Default
+Login,0,GuestLogin,0,Str,True,-
