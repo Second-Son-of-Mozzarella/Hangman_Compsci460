@@ -17,6 +17,17 @@ sys.path.insert(0, str(ROOT))
 from Server.GUI.taskbar import set_app_user_model_id
 
 
+def filter_output_text(text, query):
+    if not query:
+        return text
+    query = query.casefold()
+    return "".join(
+        line
+        for line in text.splitlines(keepends=True)
+        if query in line.casefold()
+    )
+
+
 def python_executable():
     executable = Path(sys.executable)
     if executable.name.lower() == "pythonw.exe":
@@ -44,9 +55,27 @@ class ServerWindow:
         self.process = None
         self.restart_pending = False
         self.closing = False
+        self.output_content = ""
+
+        filter_controls = ttk.Frame(root, padding=(8, 8, 8, 0))
+        filter_controls.pack(fill=tk.X)
+        ttk.Label(filter_controls, text="Filter logs").pack(
+            side=tk.LEFT, padx=(0, 6)
+        )
+        self.filter_text = tk.StringVar()
+        self.filter_text.trace_add("write", self.refresh_output)
+        self.filter_entry = ttk.Entry(
+            filter_controls, textvariable=self.filter_text
+        )
+        self.filter_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        ttk.Button(
+            filter_controls,
+            text="Clear Filter",
+            command=lambda: self.filter_text.set(""),
+        ).pack(side=tk.LEFT, padx=(6, 0))
 
         self.output = ScrolledText(root, state=tk.DISABLED, wrap=tk.WORD)
-        self.output.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+        self.output.pack(fill=tk.BOTH, expand=True, padx=8, pady=(8, 8))
 
         controls = ttk.Frame(root)
         controls.pack(fill=tk.X, padx=8, pady=(0, 8))
@@ -156,12 +185,28 @@ class ServerWindow:
         self.root.after(100, self.drain_events)
 
     def append_output(self, text):
+        self.output_content += text
+        if self.filter_text.get():
+            self.refresh_output()
+            return
+
         self.output.configure(state=tk.NORMAL)
         self.output.insert(tk.END, text)
         self.output.see(tk.END)
         self.output.configure(state=tk.DISABLED)
 
+    def refresh_output(self, *_args):
+        text = filter_output_text(
+            self.output_content, self.filter_text.get()
+        )
+        self.output.configure(state=tk.NORMAL)
+        self.output.delete("1.0", tk.END)
+        self.output.insert(tk.END, text)
+        self.output.see(tk.END)
+        self.output.configure(state=tk.DISABLED)
+
     def clear_log(self):
+        self.output_content = ""
         self.output.configure(state=tk.NORMAL)
         self.output.delete("1.0", tk.END)
         self.output.configure(state=tk.DISABLED)
