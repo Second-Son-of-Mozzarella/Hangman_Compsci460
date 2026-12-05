@@ -13,10 +13,12 @@ RESP_OK_GLOBAL = 205
 
 RES_OK_GENERIC = 200
 RES_OK_GAME_STARTING = 206
+RESP_OK_LOBBY_READY_UP_WAIT = 207
 
 RES_OK_MSG = {
     RES_OK_GAME_STARTING: "game starting",
-    RESP_OK_GENERIC: "success"
+    RESP_OK_GENERIC: "success",
+    RESP_OK_LOBBY_READY_UP_WAIT: "waiting for players to ready up",
 }
 
 ## Broadcast Codes
@@ -38,6 +40,7 @@ CAST_LOBBY_DISCONNECT = 314
 CAST_RETURN_TO_LOBBY = 314
 
 CAST_TRANSFER_HOST = 314
+CAST_PLAYER_READY_UP = 315
 RES_CAST_MSG = {
     CAST_GENERIC: "generic broadcast",
     CAST_GAME_START: "game started",
@@ -51,6 +54,7 @@ RES_CAST_MSG = {
     CAST_GAME_OVER: "game over",
     CAST_PLAYER_JOIN: "player joined",
     CAST_PLAYER_LEFT: "player left",
+    CAST_PLAYER_READY_UP: "player ready up",
     CAST_WORD_SELECTED: "word selected",
     CAST_LOBBY_DISCONNECT: "you have been disconnected from the lobby",
     CAST_RETURN_TO_LOBBY: "you have been returned to lobby"
