@@ -105,7 +105,7 @@ def _action_host_start_game(client, game):
     force start the game if the requesting player is host"""
     if GameHelper.is_host(game, client): 
         if _start_game(game, client):
-            ClientHelper.send(client, RESP_OK_FORCE_START_GAME)
+            ClientHelper.send(client, RES_OK_FORCE_START_GAME)
             _broadcast_game_start(game)
     else:
         ClientHelper.send_err(client, RES_ERR_NOT_HOST)
@@ -134,7 +134,7 @@ def _action_ready_up(client, game):
             "Ready": ready,
             "NotReady": notReady
         }
-        ClientHelper.send(client, RESP_OK_LOBBY_READY_UP_WAIT ,bod)
+        ClientHelper.send(client, RES_OK_LOBBY_READY_UP_WAIT ,bod)
         GameHelper.player_broadcast(game, CAST_PLAYER_READY_UP, bod, None, [client])
 
     return client 

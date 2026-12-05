@@ -19,7 +19,7 @@ from Server.Const.ResponseCodes import (
     RES_ERROR_NOT_ACTIVE_PLAYER,
     RESP_OK_GAME_ACTION,
     RESP_OK_MAIN_MENU,
-    RESP_OK_LOBBY_READY_UP_WAIT,
+    RES_OK_LOBBY_READY_UP_WAIT,
 )
 from Server.Const.Server import (
     GAME_SET_GUESS,
@@ -305,7 +305,7 @@ class ServerScenarioTests(unittest.TestCase):
 
         self.assertEqual(
             self.last_message(host_client)["Code"],
-            RESP_OK_LOBBY_READY_UP_WAIT,
+            RES_OK_LOBBY_READY_UP_WAIT,
         )
         for player in guessers:
             message = self.last_message(

@@ -248,8 +248,7 @@ def handle_client(client):
     except Exception as e:
         log(f"An error occurred: {e}", LOG_ERROR)
         traceback.print_exc()
-        os.makedirs("./out", exist_ok=True)
-        with open("./out/crash.log", "a", encoding="utf-8") as crashLog:
+        with open(f"{RECENT_LOG_URL}/crash.log", "a", encoding="utf-8") as crashLog:
             traceback.print_exc(file=crashLog)
     finally:
         clientSocket.close()
