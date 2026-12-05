@@ -3,6 +3,9 @@ from Server.Const.Server import *
 from pathlib import Path
 from Server.Const.Const import *
 
+LOG_OUTPUT_DIR = Path(__file__).resolve().parent / LOG_FILE_FOLDER
+RECENT_LOG_URL = LOG_OUTPUT_DIR / f"{FILE_RECENT_LOG}{LOG_FILE_EXT}"
+
 
 previousFileName   = []
 previousLineNumber = []
@@ -34,19 +37,20 @@ def _archive_recent_log():
     print("archiving recent log...")
     
     src = Path(RECENT_LOG_URL)
-    dst = f"Out/Old/{_get_timestamp()}__old.log"
+    dst = LOG_OUTPUT_DIR / FILE_OLD_LOG_FOLDER / f"{_get_timestamp()}__old.log"
+    dst.parent.mkdir(parents=True, exist_ok=True)
     print(f"archiving log file:\nsource:\t{src}\ndest:\t{dst}")
 
-    with open(dst, "a") as newFile:
-        for line in open(src, "r"):
+    with open(dst, "a") as newFile, open(src, "r") as oldFile:
+        for line in oldFile:
             newFile.write(line)
 
     print("old log file archived")
 
-
 def __init__():
     print("initializing logger...")
 
+    LOG_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     print("checking for recent log...")
     recentLog = Path(RECENT_LOG_URL)
     if recentLog.is_file():
@@ -98,7 +102,7 @@ def log(msg, logSeverity=LOG_DEBUG, threadId=None, addr=None, severityIgnore=[],
     logCounter += 1
 
     if trueLog:
-        with open("Out/raw.log", 'a') as f:
+        with open(LOG_OUTPUT_DIR / "raw.log", 'a') as f:
             f.write(msg)
 
     if limit != None and len(msg) > limit:
