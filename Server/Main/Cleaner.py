@@ -2,7 +2,7 @@ import Server.Util.Helper.GameHelper as GameHelper
 import Server.Util.Helper.PlayerHelper as PlayerHelper
 import Server.Util.Helper.ClientHelper as ClientHelper
 
-from Server.Util.Logger  import log
+from Server.Log.Logger  import log
 from Server.Const.Log    import *
 from Server.Shared       import Games, Clients
 

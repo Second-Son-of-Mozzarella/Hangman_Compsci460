@@ -1,9 +1,8 @@
 import threading, socket, json, secrets, os
-import Server.Shared.shared as shared
-import Server.Util.Logger as Logger
+import Server.Log.Logger as Logger
 
 from Server.Const.Server import *
-from Server.Util.Logger  import log
+from Server.Log.Logger  import log
 from Server.Main.Handle.Think import handle_client
 from Server.Main.Class.Client import Client
 from Server.Shared import Clients
