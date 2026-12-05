@@ -1,10 +1,10 @@
 
 ===========================================================================
-						12-04-2026_21_02_15			
+						12-04-2026_21_13_03			
 ===========================================================================
       [1][INFO]:  > 'server starting'
       [2][INFO]:  > 'listening on localhost:5000'
-      [3][INFO]:  > "new connection from ('127.0.0.1', 65269)"
+      [3][INFO]:  > "new connection from ('127.0.0.1', 56345)"
       [4][INFO]:  > 'UPDATE client state (0) -> (0)'
       [5][INFO]:  > 'client changing state, new state: 0'
       [6][INFO]:  > 'attempting to login new client'
@@ -18,15 +18,15 @@
      [14][INFO]:  > 'username response code: 200'
      [15][INFO]:  > 'response valid'
      [16][INFO]:  > 'Validating request body for action 5'
-     [17][INFO]:  > "request body: {'Username': 'user-683-887'}"
+     [17][INFO]:  > "request body: {'Username': 'user-360-219'}"
      [18][INFO]:  > "expected body: {'Username': {'Type': 'str', 'Optional': False, 'Children': {}}}"
      [19][INFO]:  > '\nChildren for expected body key Username: {}'
      [20][INFO]:  > 'validate body key (Username) is optional: False, expected type: str'
-     [21][INFO]:  > "Key (Username) found in body: {'Username': 'user-683-887'}"
+     [21][INFO]:  > "Key (Username) found in body: {'Username': 'user-360-219'}"
      [22][INFO]:  > 'Value type for key (Username): str, expected type: str'
      [23][INFO]:  >  <<	ignoring log #2	too long	>>
-     [24][INFO]:  > "client ('127.0.0.1', 65269) succefully created username/logged in with 1/5 attemps"
-     [25][INFO]:  > 'CLIENT - SENDING RESPONSE: Size:28\tCode:200\n{"Username": "user-683-887"}'
+     [24][INFO]:  > "client ('127.0.0.1', 56345) succefully created username/logged in with 1/5 attemps"
+     [25][INFO]:  > 'CLIENT - SENDING RESPONSE: Size:28\tCode:200\n{"Username": "user-360-219"}'
      [26][INFO]:  > 'client changing state, new state: 1'
      [27][INFO]:  > 'CLIENT - REQUEST WAIT'
      [28][INFO]:  > "parsed request:\n{'Header': {'Size': 2, 'Type': 0, 'Action': 21}, 'Body': {}}"
@@ -41,6 +41,51 @@
      [37][INFO]:  > 'state actions: [7, 8, 9, 10], global actions: [21, 16, 17, 21]'
      [38][INFO]:  >  <<	ignoring log #3	too long	>>
      [39][INFO]:  > 'CLIENT - REQUEST WAIT'
-    [40][ERROR]:  > "client ('127.0.0.1', 65269) disconnected"
-     [41][INFO]:  > 'UPDATE client state (1) -> (1)'
-     [42][INFO]:  > 'client changing state, new state: 1'
+     [40][INFO]:  > "parsed request:\n{'Header': {'Size': 2, 'Type': 1, 'Action': 9}, 'Body': {}}"
+     [41][INFO]:  > 'CLIENT REQUEST RECEIVED'
+     [42][INFO]:  > 'size:2  type:1  action:9  body:{}'
+     [43][INFO]:  > 'checking request action (9)...'
+     [44][INFO]:  > 'global actions: [21, 16, 17, 21] | state actions: [7, 8, 9, 10]'
+     [45][INFO]:  > 'request action in global or state actions'
+     [46][INFO]:  > 'calling main menu handler'
+     [47][INFO]:  > 'processing main menu request'
+     [48][INFO]:  > 'MAIN MENU - VIEW GAMES REQUEST RECEIVED'
+     [49][INFO]:  > 'finding all public and joinable games'
+     [50][INFO]:  > 'CLIENT - SENDING RESPONSE: Size:28\tCode:202\n{"Games": [], "Message": ""}'
+     [51][INFO]:  > 'CLIENT - REQUEST WAIT'
+     [52][INFO]:  > "parsed request:\n{'Header': {'Size': 2, 'Type': 0, 'Action': 21}, 'Body': {}}"
+     [53][INFO]:  > 'CLIENT REQUEST RECEIVED'
+     [54][INFO]:  > 'size:2  type:0  action:21  body:{}'
+     [55][INFO]:  > 'checking request action (21)...'
+     [56][INFO]:  > 'global actions: [21, 16, 17, 21] | state actions: [7, 8, 9, 10]'
+     [57][INFO]:  > 'request action in global or state actions'
+     [58][INFO]:  > 'calling global handler'
+     [59][INFO]:  > 'global handler called'
+     [60][INFO]:  > 'querying valid actions'
+     [61][INFO]:  > 'state actions: [7, 8, 9, 10], global actions: [21, 16, 17, 21]'
+     [62][INFO]:  >  <<	ignoring log #4	too long	>>
+     [63][INFO]:  > 'CLIENT - REQUEST WAIT'
+     [64][INFO]:  > "parsed request:\n{'Header': {'Size': 2, 'Type': 1, 'Action': 9}, 'Body': {}}"
+     [65][INFO]:  > 'CLIENT REQUEST RECEIVED'
+     [66][INFO]:  > 'size:2  type:1  action:9  body:{}'
+     [67][INFO]:  > 'checking request action (9)...'
+     [68][INFO]:  > 'global actions: [21, 16, 17, 21] | state actions: [7, 8, 9, 10]'
+     [69][INFO]:  > 'request action in global or state actions'
+     [70][INFO]:  > 'calling main menu handler'
+     [71][INFO]:  > 'processing main menu request'
+     [72][INFO]:  > 'MAIN MENU - VIEW GAMES REQUEST RECEIVED'
+     [73][INFO]:  > 'finding all public and joinable games'
+     [74][INFO]:  > 'CLIENT - SENDING RESPONSE: Size:28\tCode:202\n{"Games": [], "Message": ""}'
+     [75][INFO]:  > 'CLIENT - REQUEST WAIT'
+     [76][INFO]:  > "parsed request:\n{'Header': {'Size': 2, 'Type': 0, 'Action': 21}, 'Body': {}}"
+     [77][INFO]:  > 'CLIENT REQUEST RECEIVED'
+     [78][INFO]:  > 'size:2  type:0  action:21  body:{}'
+     [79][INFO]:  > 'checking request action (21)...'
+     [80][INFO]:  > 'global actions: [21, 16, 17, 21] | state actions: [7, 8, 9, 10]'
+     [81][INFO]:  > 'request action in global or state actions'
+     [82][INFO]:  > 'calling global handler'
+     [83][INFO]:  > 'global handler called'
+     [84][INFO]:  > 'querying valid actions'
+     [85][INFO]:  > 'state actions: [7, 8, 9, 10], global actions: [21, 16, 17, 21]'
+     [86][INFO]:  >  <<	ignoring log #5	too long	>>
+     [87][INFO]:  > 'CLIENT - REQUEST WAIT'

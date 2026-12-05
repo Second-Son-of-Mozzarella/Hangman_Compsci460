@@ -690,6 +690,9 @@ class ClientWindow:
             )
 
     def append_response(self, label, response):
+        for item in self.output.get_children(""):
+            self.output.item(item, open=False)
+
         root = self.output.insert(
             "", tk.END, text=label, values=("",), open=True
         )
