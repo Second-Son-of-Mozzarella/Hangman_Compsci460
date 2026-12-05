@@ -97,7 +97,6 @@ def server_main(host=HOST, port=PORT):
 
 # init server
 if __name__ == "__main__":
-    shared.__init_shared__()
     Logger.__init__()
     server_main(
         os.environ.get("SERVER_HOST", HOST),
