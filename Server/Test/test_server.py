@@ -33,7 +33,9 @@ from Server.Const.Server import (
     REQ_TYPE_GLOBAL,
 )
 from Server.Const.ResponseCodes import (
+    CAST_PLAYER_JOIN,
     RESP_OK_GLOBAL,
+    RES_OK_FORCE_START_GAME,
 )
 
 
@@ -245,7 +247,7 @@ class ServerHangmanTest(unittest.TestCase):
         self._expect(client, 200)
 
         client.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
-        body = self._expect(client, 200)
+        body = self._expect(client, RESP_OK_GLOBAL)
 
         self.assertIsInstance(body.get("Actions"), list)
         self.assertTrue(
@@ -284,30 +286,44 @@ class ServerHangmanTest(unittest.TestCase):
         # Log in both clients with unique usernames.
         creator.send(CLIENT_STATE_LOGIN, USER_LOGIN_TMP, {"Username": "host"})
         self._expect(creator, 200)
+        creator.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(creator, RESP_OK_GLOBAL)
 
         joiner.send(CLIENT_STATE_LOGIN, USER_LOGIN_TMP, {"Username": "guesser"})
         self._expect(joiner, 200)
+        joiner.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(joiner, RESP_OK_GLOBAL)
 
         # Have the first client create a new game.
-        creator.send(1, MAIN_MENU_CREATE_GAME, {})
+        creator.send(1, MAIN_MENU_CREATE_GAME, {"Mode": GAME_MODE_VS})
         game_code = self._expect(creator, 202)["LobbyCode"]
 
         # Have the second client join using the lobby code returned by the server.
         joiner.send(1, MAIN_MENU_JOIN_GAME, {"Code": game_code})
         self._expect(joiner, 202)
+        self._expect(creator, CAST_PLAYER_JOIN)
+        joiner.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(joiner, RESP_OK_GLOBAL)
+        creator.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(creator, RESP_OK_GLOBAL)
 
         # Start the game from the host client.
         creator.send(2, LOBBY_START_GAME, {})
 
         # Receive the role assigned to each client.
-        creator_role = self._expect(creator, 301)["Role"]
-        joiner_role = self._expect(joiner, 301)["Role"]
+        self._expect(creator, RES_OK_FORCE_START_GAME)
+        creator_role = self._expect(creator, 301)["Role"]["Code"]
+        joiner_role = self._expect(joiner, 301)["Role"]["Code"]
 
         # Verify that one client is the host and the other is the guesser.
         self.assertEqual(
             {creator_role, joiner_role},
             {GAME_ROLE_HOST, GAME_ROLE_GUESSER}
         )
+        creator.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(creator, RESP_OK_GLOBAL)
+        joiner.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(joiner, RESP_OK_GLOBAL)
 
         # Assign the host and guesser variables based on their server-assigned roles.
         host, guesser = (
@@ -394,17 +410,37 @@ class ServerHangmanTest(unittest.TestCase):
 
         creator.send(CLIENT_STATE_LOGIN, USER_LOGIN_TMP, {"Username": "host"})
         self._expect(creator, 200)
+        creator.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(creator, RESP_OK_GLOBAL)
         joiner.send(CLIENT_STATE_LOGIN, USER_LOGIN_TMP, {"Username": "guesser"})
         self._expect(joiner, 200)
+        joiner.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(joiner, RESP_OK_GLOBAL)
 
-        creator.send(1, MAIN_MENU_CREATE_GAME, {"Mode": GAME_MODE_DUAL})
+        creator.send(
+            1, MAIN_MENU_CREATE_GAME, {"Mode": GAME_MODE_DUAL}
+        )
         game_code = self._expect(creator, 202)["LobbyCode"]
         joiner.send(1, MAIN_MENU_JOIN_GAME, {"Code": game_code})
         self._expect(joiner, 202)
+        self._expect(creator, CAST_PLAYER_JOIN)
+        joiner.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(joiner, RESP_OK_GLOBAL)
+        creator.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(creator, RESP_OK_GLOBAL)
 
         creator.send(2, LOBBY_START_GAME, {})
-        self.assertEqual(self._expect(creator, 301)["Role"], GAME_ROLE_GUESSER)
-        self.assertEqual(self._expect(joiner, 301)["Role"], GAME_ROLE_GUESSER)
+        self._expect(creator, RES_OK_FORCE_START_GAME)
+        self.assertEqual(
+            self._expect(creator, 301)["Role"]["Code"], GAME_ROLE_GUESSER
+        )
+        self.assertEqual(
+            self._expect(joiner, 301)["Role"]["Code"], GAME_ROLE_GUESSER
+        )
+        creator.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(creator, RESP_OK_GLOBAL)
+        joiner.send(REQ_TYPE_GLOBAL, GLOBAL_CLIENT_INFO, {})
+        self._expect(joiner, RESP_OK_GLOBAL)
 
         clients = {"host": creator, "guesser": joiner}
         lives = {"host": 5, "guesser": 5}

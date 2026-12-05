@@ -20,6 +20,7 @@ from Server.Const.ResponseCodes import (
     RESP_OK_GAME_ACTION,
     RESP_OK_MAIN_MENU,
     RES_OK_LOBBY_READY_UP_WAIT,
+    RES_OK_FORCE_START_GAME,
 )
 from Server.Const.Server import (
     GAME_SET_GUESS,
@@ -146,6 +147,18 @@ class ServerScenarioTests(unittest.TestCase):
         if code is None:
             return messages[-1]
         return next(message for message in reversed(messages) if message["Code"] == code)
+
+    def test_force_start_acknowledgement_uses_success_response_code(self):
+        game, host, _ = self.make_game()
+        client = PlayerHelper.client(host)
+
+        with patch.object(LobbyHandler, "_broadcast_game_start"):
+            LobbyHandler._action_host_start_game(client, game)
+
+        response_code = self.last_message(client)["Code"]
+        self.assertEqual(response_code, RES_OK_FORCE_START_GAME)
+        self.assertGreaterEqual(response_code, 200)
+        self.assertLess(response_code, 300)
 
     # Main menu cases
 

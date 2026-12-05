@@ -54,6 +54,12 @@ class ServerWindow:
             controls, text="Start Server", command=self.start_server
         )
         self.start_button.pack(side=tk.LEFT, padx=4)
+        self.clear_log_button = ttk.Button(
+            controls,
+            text="Clear Log",
+            command=self.clear_log,
+        )
+        self.clear_log_button.pack(side=tk.LEFT, padx=4)
         self.restart_button = ttk.Button(
             controls,
             text="Restart Server",
@@ -153,6 +159,11 @@ class ServerWindow:
         self.output.configure(state=tk.NORMAL)
         self.output.insert(tk.END, text)
         self.output.see(tk.END)
+        self.output.configure(state=tk.DISABLED)
+
+    def clear_log(self):
+        self.output.configure(state=tk.NORMAL)
+        self.output.delete("1.0", tk.END)
         self.output.configure(state=tk.DISABLED)
 
     def restart_server(self):
