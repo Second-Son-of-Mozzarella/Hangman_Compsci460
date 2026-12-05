@@ -103,7 +103,7 @@ def log(msg, logSeverity=LOG_DEBUG, threadId=None, addr=None, severityIgnore=[],
 
     if trueLog:
         with open(LOG_OUTPUT_DIR / "raw.log", 'a') as f:
-            f.write(msg)
+            f.write(f"{msg}\n")
 
     if limit != None and len(msg) > limit:
         ignored.append(msg)
