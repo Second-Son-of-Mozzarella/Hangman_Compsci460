@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 if /I "%~1"=="nogui" (
     python -m Server.Main.Server
