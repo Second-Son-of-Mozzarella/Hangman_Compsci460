@@ -1,4 +1,10 @@
 #==============================
+#  Settings
+#============================
+USERNAME_MAX_LEN = 15
+USERNAME_MIN_LEN = 4
+
+#==============================
 #  Client States
 #============================
 CLIENT_STATE_INACTIVE  = -1 # client is inactive

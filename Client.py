@@ -2,7 +2,7 @@ from client.connection import Connection
 from client.hangman_client import HangmanClient
 
 HOST = "127.0.0.1"  # Change this to the server's IP to play from another computer.
-PORT = 5050
+PORT = 5000
 
 if __name__ == "__main__":
     try:

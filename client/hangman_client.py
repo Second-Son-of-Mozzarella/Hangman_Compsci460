@@ -1,6 +1,16 @@
 import threading
 import time
 
+from Server.Const.ResponseCodes import (
+    CAST_GAME_OVER,
+    CAST_GAME_START,
+    CAST_GUESSER_GUESS,
+    CAST_LOBBY_DISBAND,
+    CAST_WORD_SELECTED,
+    RES_CAST_MSG,
+)
+from Server.Const.Server import GAME_ROLE_HOST
+
 from client import display
 
 
@@ -47,6 +57,7 @@ class HangmanClient:
         self.max_lives = 6
         self.min_length = None
         self.max_length = None
+        self.players = []
 
         listener = threading.Thread(target=self.listen, daemon=True)
         listener.start()
@@ -79,14 +90,13 @@ class HangmanClient:
         try:
             while True:
                 message = self.conn.receive()
-                broadcast = message.get("Broadcast")
 
-                if broadcast == "GameGuess":
+                if message.code == CAST_GUESSER_GUESS:
                     # Our own guesses already show up from the server's reply.
                     if message.get("Player") != self.username:
                         display.show_other_guess(message)
 
-                elif broadcast:
+                elif message.code in RES_CAST_MSG:
                     self.events.append(message)
 
                 else:
@@ -108,7 +118,7 @@ class HangmanClient:
 
         return self.replies.pop(0)
 
-    def wait_for(self, names: list):
+    def wait_for(self, codes: list):
         """
         Wait for one of these broadcasts and return it.
 
@@ -124,7 +134,7 @@ class HangmanClient:
 
             message = self.events.pop(0)
 
-            if message.get("Broadcast") in names:
+            if message.code in codes:
                 return message
 
 
@@ -238,7 +248,7 @@ class HangmanClient:
             display.show_error(response)
             return
 
-        self.lobby_code = response.get("LobbyCode", "?")
+        self.lobby_code = response.get("GameCode", "?")
         self.is_creator = False
         self.mode = response.get("Mode", "vs")
         self.max_lives = int(response.get("StartingLives", 6))
@@ -255,7 +265,10 @@ class HangmanClient:
             display.show_error(response)
             return
 
-        codes = response.get("LobbyCodes", [])
+        games = response.get("Games", [])
+        codes = []
+        for game in games:
+            codes.append(game.get("Code"))
 
         if len(codes) == 0:
             print("No public games right now. Make one!")
@@ -270,6 +283,7 @@ class HangmanClient:
     # LOBBY
 
     def lobby(self, players: list):
+        self.players = list(players)
         display.title(f"Lobby {self.lobby_code} ({self.mode} mode)")
         print(f"Players: {', '.join(players)}")
 
@@ -299,7 +313,7 @@ class HangmanClient:
                 response = self.send("Lobby", "StartGame")
 
                 if response.ok:
-                    return self.wait_for(["GameStart"])
+                    return self.wait_for([CAST_GAME_START])
 
                 display.show_error(response)
 
@@ -316,14 +330,14 @@ class HangmanClient:
         print("Waiting for the host to start the game (Ctrl+C to leave)...")
 
         try:
-            message = self.wait_for(["GameStart", "LobbyClosed"])
+            message = self.wait_for([CAST_GAME_START, CAST_LOBBY_DISBAND])
 
         except KeyboardInterrupt:
             print()
             self.leave_lobby()
             return None
 
-        if message.get("Broadcast") == "LobbyClosed":
+        if message.code == CAST_LOBBY_DISBAND:
             print("The host closed the lobby.")
             return None
 
@@ -349,15 +363,18 @@ class HangmanClient:
     # GAME
 
     def play_game(self, start):
-        self.mode = start.get("Mode", self.mode)
+        self.mode = start.get("Mode", self.mode).lower()
         self.max_lives = int(start.get("Lives", self.max_lives))
 
-        if start.get("Role") == "Host":
+        role = start.get("Role", {})
+        if isinstance(role, dict) and role.get("Code") == GAME_ROLE_HOST:
             self.choose_word()
+            stats = None
         else:
-            self.guess_word()
+            stats = self.guess_word()
 
-        stats = self.wait_for(["GameFinalStats"])
+        if stats is None:
+            stats = self.wait_for([CAST_GAME_OVER])
         self.show_final_stats(stats)
 
     def choose_word(self):
@@ -387,18 +404,29 @@ class HangmanClient:
 
     def guess_word(self):
         display.title("You are guessing")
-        print("Waiting for the word...")
+        if self.mode == "vs":
+            print("Waiting for the word...")
+            start = self.wait_for([CAST_WORD_SELECTED])
+            word = start.get("Word", {})
+            length = int(start.get("Length", word.get("Size", 0)))
+            hint = word.get("Hint")
+            board = (
+                ["_" if letter == "*" else letter for letter in hint]
+                if isinstance(hint, str)
+                else ["_"] * length
+            )
+        else:
+            print("The server selected the word. Guess a letter to reveal it.")
+            board = []
 
-        start = self.wait_for(["GuesserStart"])
-
-        board = ["_"] * int(start.get("Length", 0))
         guessed = []
         lives = self.max_lives
 
-        print(f"The word has {len(board)} letters. Go!")
-        display.show_status(board, guessed, lives, self.max_lives)
+        if board:
+            print(f"The word has {len(board)} letters. Go!")
+            display.show_status(board, guessed, lives, self.max_lives)
 
-        while "_" in board and lives > 0:
+        while (not board or "_" in board) and lives > 0:
             letter = input("Guess a letter: ").strip().lower()
 
             if len(letter) != 1 or not letter.isalpha():
@@ -415,27 +443,32 @@ class HangmanClient:
                 display.show_error(response)
                 continue
 
-            guessed.append(letter)
-            positions = response.get("Positions", [])
-
-            if len(positions) > 0:
-                for position in positions:
-                    board[int(position)] = letter
-
+            hint = response.get("Word")
+            if isinstance(hint, str):
+                board = ["_" if char == "*" else char for char in hint]
+            lives = int(response.get("Life", lives))
+            guessed = response.get("Guesses", guessed)
+            if response.get("LetterValid"):
                 print(f"\nYes! '{letter}' is in the word.")
             else:
-                lives -= 1
                 print(f"\nNo '{letter}' in the word.")
 
             display.show_status(board, guessed, lives, self.max_lives)
+            if response.get("GameOver"):
+                if response.get("WordGuessed"):
+                    print("You got it!")
+                elif lives <= 0:
+                    print("Out of lives!")
+                return response.body
 
-        if "_" not in board:
+        if board and "_" not in board:
             print("You got it!")
         else:
             print("Out of lives!")
 
         if self.mode != "solo":
             print("Waiting for everyone else to finish...")
+        return None
 
     def show_final_stats(self, stats):
         display.title("Game over")
@@ -444,8 +477,18 @@ class HangmanClient:
         players = stats.get("Players", [])
         results = stats.get("Results", [])
 
-        for i in range(len(players)):
-            print(f"  {players[i]}: {results[i]}")
+        for i, player in enumerate(players):
+            if isinstance(player, dict):
+                result = "Winner" if player.get("Winner") else "Finished"
+                print(
+                    f"  {player.get('Name', '?')}: {result} "
+                    f"({player.get('GuessCount', 0)} guesses)"
+                )
+            else:
+                result = results[i] if i < len(results) else "Finished"
+                print(f"  {player}: {result}")
 
         if stats.get("Winner"):
             print(f"Winner: {stats.get('Winner')}")
+        elif stats.get("Won"):
+            print(f"Winner: {self.username}")

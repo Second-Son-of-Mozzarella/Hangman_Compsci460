@@ -88,6 +88,7 @@ def _start_game(game, client):
 
 def _broadcast_game_start(game):
     players = GameHelper.players(game)
+    mode = GameHelper.mode(game)["Name"].lower()
     for player in players:
         role = PlayerHelper.role(player)
         other_player_names = [
@@ -95,7 +96,7 @@ def _broadcast_game_start(game):
             for other_player in players
             if other_player != player
         ]
-        body = {"Role": role, "Players": other_player_names}
+        body = {"Role": role, "Players": other_player_names, "Mode": mode}
         ClientHelper.send(PlayerHelper.client(player), CAST_GAME_START, body)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # > LOBBY ACTION HANDLERS
@@ -139,6 +140,12 @@ def _action_ready_up(client, game):
 
     return client 
 
+def _action_view_players(client, game):
+    """Return the names of players currently in the lobby."""
+    players = GameHelper.player_name_list(game)
+    ClientHelper.send(client, RESP_OK_LOBBY, {"Players": players})
+    return client
+
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # > LOBBY REQUEST HANDLER
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -151,6 +158,8 @@ def handle(client, game, player, r_action):
     elif r_action == LOBBY_READY_UP:
         # player action, ready up
         client = _action_ready_up(client, game)
+    elif r_action == REQ_ACT_VIEW_PLAYERS:
+        client = _action_view_players(client, game)
     else:
         log(f"invalid lobby action")
         ClientHelper.send_err(client, RES_ERR_HEADER_ACTION)

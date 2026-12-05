@@ -1,20 +1,64 @@
+import json
 import socket
 
-SUCCESS_CODES = [200, 201, 202, 203, 204]
+from Server.Const.Server import (
+    REQ_TYPE_GAME,
+    REQ_TYPE_GLOBAL,
+    REQ_TYPE_LOGIN,
+    REQ_TYPE_LOBBY,
+    REQ_TYPE_MAIN_MENU,
+    REQ_ACT_VIEW_PLAYERS,
+)
+from Server.Const.Shared import (
+    GAME_MODE_DUAL,
+    GAME_MODE_SOLO,
+    GAME_MODE_VS,
+    GAME_SET_GUESS,
+    GAME_SET_WORD,
+    GLOBAL_LEAVE,
+    LOBBY_START_GAME,
+    MAIN_MENU_CREATE_GAME,
+    MAIN_MENU_JOIN_GAME,
+    MAIN_MENU_RANDOM_GAME,
+    MAIN_MENU_VIEW_GAMES,
+    USER_LOGIN_TMP,
+)
+
+from Server.Const.ResponseCodes import (
+    MAX_RESP_OK,
+    MIN_RESP_OK,
+    CAST_GAME_OVER,
+    CAST_GAME_START,
+    CAST_GUESSER_GUESS,
+    CAST_LOBBY_DISBAND,
+    CAST_WORD_SELECTED,
+    RES_ERR_GENERIC,
+    RES_ERR_GUESS_INVALID,
+    RES_ERR_HEADER_ACTION,
+    RES_ERR_HEADER_TYPE,
+    RES_ERR_START_PLAYER_COUNT,
+    RES_ERR_USERNAME_CREATE,
+    RESP_OK_GAME_ACTION,
+    RESP_OK_GENERIC,
+    RESP_OK_INIT,
+    RESP_OK_LOBBY,
+    RESP_OK_MAIN_MENU,
+    RES_OK_FORCE_START_GAME,
+)
 
 CODE_MEANINGS = {
-    200: "Generic success",
-    201: "Init command success",
-    202: "Main-menu command success",
-    203: "Lobby command success",
-    204: "Game action command success",
-    400: "Generic error",
-    401: "Invalid command header",
-    402: "Invalid command action",
-    403: "Invalid username",
-    404: "Invalid player count to start game",
-    405: "Invalid game role",
-    406: "Invalid or repeated guess",
+    RESP_OK_GENERIC: "Generic success",
+    RESP_OK_INIT: "Init command success",
+    RESP_OK_MAIN_MENU: "Main-menu command success",
+    RESP_OK_LOBBY: "Lobby command success",
+    RESP_OK_GAME_ACTION: "Game action command success",
+    RES_OK_FORCE_START_GAME: "Game started",
+    RES_ERR_GENERIC: "Generic error",
+    RES_ERR_HEADER_TYPE: "Invalid command header",
+    RES_ERR_HEADER_ACTION: "Invalid command action",
+    RES_ERR_USERNAME_CREATE: "Invalid username",
+    RES_ERR_START_PLAYER_COUNT: "Invalid player count to start game",
+    RES_ERR_GUESS_INVALID: "Invalid or repeated guess",
 }
 
 
@@ -24,7 +68,7 @@ class Response:
     def __init__(self, code: int, body: dict):
         self.code = code
         self.body = body
-        self.ok = code in SUCCESS_CODES
+        self.ok = MIN_RESP_OK <= code <= MAX_RESP_OK
         self.meaning = CODE_MEANINGS.get(code, "Unknown code")
 
     def get(self, key: str, default=None):
@@ -96,26 +140,53 @@ def read_body(text: str):
 
 def make_request(command_type: str, action: str, body: dict = None):
     """
-    Build a request to send to the server.
-
-    Format: Size:N<tab>CommandType:X<tab>CommandAction:Y<newline>{body}
+    Build a request using the server's numeric header and JSON body.
     """
+    request_codes = {
+        ("Init", "Username"): (REQ_TYPE_LOGIN, USER_LOGIN_TMP),
+        ("MainMenu", "NewGame"): (REQ_TYPE_MAIN_MENU, MAIN_MENU_CREATE_GAME),
+        ("MainMenu", "JoinGame"): (REQ_TYPE_MAIN_MENU, MAIN_MENU_JOIN_GAME),
+        ("MainMenu", "FindGame"): (REQ_TYPE_MAIN_MENU, MAIN_MENU_VIEW_GAMES),
+        ("MainMenu", "RandomGame"): (REQ_TYPE_MAIN_MENU, MAIN_MENU_RANDOM_GAME),
+        ("Lobby", "StartGame"): (REQ_TYPE_LOBBY, LOBBY_START_GAME),
+        ("Lobby", "ViewPlayers"): (REQ_TYPE_LOBBY, REQ_ACT_VIEW_PLAYERS),
+        ("Lobby", "LeaveLobby"): (REQ_TYPE_GLOBAL, GLOBAL_LEAVE),
+        ("GameAction", "WordToGuess"): (REQ_TYPE_GAME, GAME_SET_WORD),
+        ("GameAction", "SubmitGuess"): (REQ_TYPE_GAME, GAME_SET_GUESS),
+    }
 
-    if body is None:
-        body = {}
+    try:
+        request_type, request_action = request_codes[(command_type, action)]
+    except KeyError as error:
+        raise ValueError(f"Unsupported client request: {command_type}/{action}") from error
 
-    payload = f"CommandType:{command_type}\tCommandAction:{action}\n{make_body(body)}"
-    size = len(payload.encode())
+    body = dict(body or {})
+    if (command_type, action) == ("MainMenu", "NewGame"):
+        mode = body.get("Mode", "vs")
+        body["Mode"] = {
+            "vs": GAME_MODE_VS,
+            "dual": GAME_MODE_DUAL,
+            "solo": GAME_MODE_SOLO,
+        }.get(mode, mode)
+    elif (command_type, action) == ("MainMenu", "JoinGame"):
+        body = {"Code": body.get("LobbyCode", body.get("Code", ""))}
+    elif (command_type, action) == ("GameAction", "SubmitGuess"):
+        body = {"Guess": body.get("Letter", body.get("Guess", ""))}
 
-    return f"Size:{size}\t{payload}".encode()
+    body_text = json.dumps(body)
+    request = (
+        f"Size:{len(body_text)}\tType:{request_type}\t"
+        f"Action:{request_action}\n{body_text}"
+    )
+    return request.encode("utf-8")
 
 
 def read_response(payload: str):
-    """Turn "Code:200<newline>Body:{...}" into a Response."""
+    """Decode a code line followed by the server's JSON body."""
 
     code_line, body_line = payload.split("\n", 1)
     code = int(code_line.replace("Code:", ""))
-    body = read_body(body_line.replace("Body:", "", 1))
+    body = json.loads(body_line)
 
     return Response(code, body)
 
@@ -132,36 +203,29 @@ class Connection:
         self.sock.sendall(make_request(command_type, action, body))
 
     def receive(self):
-        """Wait for the next message from the server."""
-
-        # Read "Size:N" one byte at a time up to the tab.
-        size_text = ""
-
-        while True:
-            byte = self.sock.recv(1)
-
-            if not byte:
-                raise ConnectionError("server closed the connection")
-
-            if byte == b"\t":
-                break
-
-            size_text += byte.decode()
-
-        size = int(size_text.replace("Size:", ""))
-
-        # Then read the rest of the message.
-        data = b""
-
-        while len(data) < size:
-            chunk = self.sock.recv(size - len(data))
-
+        """Read a server response header and its length-prefixed JSON body."""
+        header = bytearray()
+        while not header.endswith(b"\n"):
+            chunk = self.sock.recv(1)
             if not chunk:
                 raise ConnectionError("server closed the connection")
+            header.extend(chunk)
 
-            data += chunk
+        try:
+            size_field, code_field = header.decode("utf-8").rstrip("\r\n").split("\t")
+            size = int(size_field.removeprefix("Size:"))
+            code = int(code_field.removeprefix("Code:"))
+        except (ValueError, UnicodeDecodeError) as error:
+            raise ValueError("Received an invalid server response header.") from error
 
-        return read_response(data.decode())
+        body = bytearray()
+        while len(body) < size:
+            chunk = self.sock.recv(size - len(body))
+            if not chunk:
+                raise ConnectionError("server closed the connection")
+            body.extend(chunk)
+
+        return read_response(f"Code:{code}\n{body.decode('utf-8')}")
 
     def close(self):
         self.sock.close()

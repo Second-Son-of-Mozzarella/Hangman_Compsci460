@@ -14,12 +14,17 @@ RESP_OK_GLOBAL = 205
 RES_OK_GENERIC = 200
 RES_OK_GAME_STARTING = 206
 RES_OK_LOBBY_READY_UP_WAIT = 207
-RES_OK_FORCE_START_GAME = 315
+RES_OK_FORCE_START_GAME = 208
+RESP_OK_LOBBY_READY_UP_START = 209
+RESP_OK_LOBBY_READY_UP_WAIT = 210
 
 RES_OK_MSG = {
     RES_OK_GAME_STARTING: "game starting",
     RESP_OK_GENERIC: "success",
     RES_OK_LOBBY_READY_UP_WAIT: "waiting for players to ready up",
+    RES_OK_FORCE_START_GAME: "game started",
+    RESP_OK_LOBBY_READY_UP_START: "ready up, game starting",
+    RESP_OK_LOBBY_READY_UP_WAIT: "ready up, waiting on other players"
 }
 
 ## Broadcast Codes

@@ -85,15 +85,21 @@ def show_status(board: list, guessed: list, lives: int, max_lives: int):
 def show_other_guess(message):
     """Show another player's guess without giving away the letter."""
 
-    name = message.get("Player", "Someone")
-    lives = message.get("Lives", "?")
+    guesser = message.get("Guesser", {})
+    name = guesser.get("Name", message.get("Player", "Someone"))
+    lives = guesser.get("Life", message.get("Lives", "?"))
     state = message.get("State", "InProgress")
+    if guesser.get("WordGuessed"):
+        state = "Won"
+    elif isinstance(lives, int) and lives <= 0:
+        state = "Lost"
+    correct = guesser.get("LetterValid", message.get("Correct") == "True")
 
     if state == "Won":
         print(f"\n>> {name} guessed the word!")
     elif state == "Lost":
         print(f"\n>> {name} ran out of lives.")
-    elif message.get("Correct") == "True":
+    elif correct:
         print(f"\n>> {name} guessed a letter right ({lives} lives left)")
     else:
         print(f"\n>> {name} guessed wrong ({lives} lives left)")

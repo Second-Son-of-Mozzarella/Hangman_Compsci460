@@ -34,6 +34,8 @@ from Server.Const.Shared import (
     CLIENT_STATE_GAME,
     CLIENT_STATE_LOBBY,
     CLIENT_STATE_MAIN_MENU,
+    GAME_MODE_DUAL,
+    GAME_MODE_SOLO,
     GAME_MODE_VS,
 )
 from Server.Main.Class.Game import Game, GameSettings
@@ -309,6 +311,22 @@ class ServerScenarioTests(unittest.TestCase):
             self.assertEqual(body["Players"], expected_names)
             self.assertEqual(body["Role"], PlayerHelper.role(player))
             self.assertIn('"Players":', serialized)
+
+    def test_game_start_broadcast_includes_game_mode(self):
+        for mode, mode_name in (
+            (GAME_MODE_VS, "vs"),
+            (GAME_MODE_DUAL, "dual"),
+            (GAME_MODE_SOLO, "solo"),
+        ):
+            with self.subTest(mode=mode_name):
+                game, _, _ = self.make_game(mode=mode)
+                LobbyHandler._broadcast_game_start(game)
+
+                for player in GameHelper.players(game):
+                    message = self.last_message(
+                        PlayerHelper.client(player), CAST_GAME_START
+                    )
+                    self.assertEqual(message["Body"]["Mode"], mode_name)
 
     def test_ready_up_broadcast_uses_broadcast_code_range(self):
         game, host, guessers = self.make_game(2)

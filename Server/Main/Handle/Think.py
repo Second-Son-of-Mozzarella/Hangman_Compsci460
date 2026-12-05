@@ -1,4 +1,4 @@
-import threading, traceback, json, os
+import threading, traceback, json
 
 import Server.Main.Handle.Game    as Game
 import Server.Main.Handle.Login   as Login
@@ -11,7 +11,7 @@ from Server.Const.Server  import *
 
 from Server.Shared import Games
 
-from Server.Log.Logger import log
+from Server.Log.Logger import log, LOG_OUTPUT_DIR
 
 import Server.Util.RequestUtil           as RequestUtil
 import Server.Util.Helper.ClientHelper   as ClientHelper
@@ -174,6 +174,8 @@ def handle_client(client):
                 player = GameHelper.player_from_client(game, client)
                 g_state = GameHelper.state(game)
 
+            c_state = client.get_curr_state()
+
             # validate client request
             code, msg = RequestUtil.validate(
                 r_size, r_type, r_action, r_body, c_state, g_state
@@ -248,7 +250,8 @@ def handle_client(client):
     except Exception as e:
         log(f"An error occurred: {e}", LOG_ERROR)
         traceback.print_exc()
-        with open(f"{RECENT_LOG_URL}/crash.log", "a", encoding="utf-8") as crashLog:
+        crash_log_path = LOG_OUTPUT_DIR / "crash.log"
+        with open(crash_log_path, "a", encoding="utf-8") as crashLog:
             traceback.print_exc(file=crashLog)
     finally:
         clientSocket.close()

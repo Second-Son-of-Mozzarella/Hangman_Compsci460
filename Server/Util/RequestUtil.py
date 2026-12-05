@@ -21,7 +21,7 @@ def _get_lobbby_action(h_player, client):
     h_id = h_player.get_client_safe().get_id()
     c_id = client.get_id()
 
-    actions = [LOBBY_READY_UP]
+    actions = [LOBBY_READY_UP, REQ_ACT_VIEW_PLAYERS]
 
     if h_id == c_id:
         actions.append(LOBBY_START_GAME)
