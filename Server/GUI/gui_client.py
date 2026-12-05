@@ -23,6 +23,7 @@ from Server.Const.Shared import (
     MAIN_MENU_VIEW_GAMES,
     USER_LOGIN_TMP,
 )
+from Server.GUI.taskbar import set_app_user_model_id
 
 
 HOST = "localhost"
@@ -844,4 +845,7 @@ class ClientWindow:
 
 
 if __name__ == "__main__":
-    ClientWindow(tk.Tk()).root.mainloop()
+    set_app_user_model_id("SecondSonMozzarella.Hangman.Client")
+    root = tk.Tk()
+    ClientWindow(root)
+    root.mainloop()

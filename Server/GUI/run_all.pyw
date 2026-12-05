@@ -12,6 +12,9 @@ from tkinter.scrolledtext import ScrolledText
 ROOT = Path(__file__).resolve().parent.parent.parent
 SERVER_MODULE = "Server.Main.Server"
 CLIENT_MODULE = "Server.GUI.gui_client"
+sys.path.insert(0, str(ROOT))
+
+from Server.GUI.taskbar import set_app_user_model_id
 
 
 def python_executable():
@@ -209,6 +212,7 @@ class ServerWindow:
 
 
 if __name__ == "__main__":
+    set_app_user_model_id("SecondSonMozzarella.Hangman.Server")
     root = tk.Tk()
     ServerWindow(root)
     root.mainloop()
