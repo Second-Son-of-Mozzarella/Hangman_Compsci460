@@ -48,6 +48,7 @@ def server_main(host=HOST, port=PORT):
     for request while handling incoming connections
     """
     log(f"server starting")
+    log(f"database enabled: {SERVER_ENABLE_DATABASE}")
 
     # create new server socket
     serverSocket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
